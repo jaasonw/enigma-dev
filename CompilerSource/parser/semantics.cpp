@@ -150,11 +150,15 @@ bool SemanticAnnotator::VisitBinaryExpression(AST::BinaryExpression &node) {
       !statement_equals_.count(&node)) {
     node.lower_gml_equals = true;
   }
-  if (gml_equals_ && IsOrderedOperator(node.operation.type) &&
+  if (IsOrderedOperator(node.operation.type) &&
       OrderMatters({node.left.get(), node.right.get()})) {
-    node.evaluate_in_order = true;
+    if (gml_arg_order_)
+      node.evaluate_in_order = true;
+    else if (herr_)
+      herr_->Warning(CodeSnippet{}) << "Operand evaluation order for `" << node.operation.token
+                                    << "' is unspecified in C++ mode";
   }
-  if (gml_equals_ && node.operation.type == TT_BEGINBRACKET &&
+  if (gml_arg_order_ && node.operation.type == TT_BEGINBRACKET &&
       node.right->type == AST::NodeType::BINARY_EXPRESSION) {
     // a[i, j]: the two indices print as C++ call arguments.
     auto *comma = node.right->As<AST::BinaryExpression>();
@@ -164,7 +168,7 @@ bool SemanticAnnotator::VisitBinaryExpression(AST::BinaryExpression &node) {
   // a[i()] = v(): GML evaluates the target's index before the value; C++17
   // evaluates the right side of = first.
   const TokenType op = node.operation.type;
-  if (gml_equals_ && (op == TT_ASSIGN || op == TT_ASSOP || (op == TT_EQUALS && !node.lower_gml_equals)) &&
+  if (gml_arg_order_ && (op == TT_ASSIGN || op == TT_ASSOP || (op == TT_EQUALS && !node.lower_gml_equals)) &&
       HasSideEffects(*node.left) && node.right->type != AST::NodeType::LITERAL) {
     node.evaluate_in_order = true;
   }
@@ -220,10 +224,16 @@ bool SemanticAnnotator::VisitWithStatement(AST::WithStatement &node) {
 
 bool SemanticAnnotator::VisitFunctionCallExpression(AST::FunctionCallExpression &node) {
   validate_call(node);
-  if (gml_equals_ && node.arguments.size() > 1) {
+  if (node.arguments.size() > 1) {
     std::vector<AST::Node *> arguments;
     for (auto &arg : node.arguments) arguments.push_back(arg.get());
-    node.evaluate_in_order = OrderMatters(arguments);
+    if (OrderMatters(arguments)) {
+      if (gml_arg_order_)
+        node.evaluate_in_order = true;
+      else if (herr_ && node.function->type == AST::NodeType::IDENTIFIER)
+        herr_->Warning(node.function->As<AST::IdentifierAccess>()->name)
+            << "Argument evaluation order is unspecified in C++ mode";
+    }
   }
   return true;
 }
@@ -314,9 +324,10 @@ namespace {
 // errors abort the compile before this pass runs, so any error present
 // afterward is semantic. `where` names the code for the diagnostic.
 int annotate(ParsedCode &code, const std::string &where, const std::set<std::string> *globalvars) {
+  const auto &copts = code.ast.lexer->GetContext().compatibility_opts;
   enigma::parsing::SemanticAnnotator annotator(
       &code.ast.herr, code.ast.lexer->GetContext().language_fe,
-      code.ast.lexer->GetContext().compatibility_opts.use_gml_equals, globalvars);
+      copts.use_gml_equals, globalvars, !copts.inherit_argument_order_from);
   code.ast.VisitNodes(annotator);
   if (!code.ast.HasError()) return 0;
   std::cerr << "Semantic error in " << where << ":\n"

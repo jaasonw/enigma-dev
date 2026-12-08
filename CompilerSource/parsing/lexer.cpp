@@ -196,7 +196,11 @@ static std::map<std::string, TokenType, std::less<>> keyword_lookup {
 
 static const NameSet kNoNames;
 static const MacroMap kNoMacros;
-static const setting::CompatibilityOptions kDefaultCompatibility;
+static const setting::CompatibilityOptions kDefaultCompatibility = [] {
+  setting::CompatibilityOptions opts;
+  opts.allow_cpp_keywords = true;
+  return opts;
+}();
 static const setting::CompatibilityOptions kCppCompatibility {
   .use_cpp_strings = true,
   .use_cpp_literals = true,
@@ -607,7 +611,7 @@ static const std::set<std::string_view, std::less<>> kGm8PlainWords {
 Token &Lexer::TranslateNameToken(Token &token) {
   std::string_view name = token.content;
 
-  if (context->compatibility_opts.use_gml_equals) {
+  if (context->compatibility_opts.allow_cpp_keywords) {
     if (auto w = kCppOnlyWords.find(name); w != kCppOnlyWords.end()) {
       token.content = std::string(w->second);
       token.type = TT_IDENTIFIER;
@@ -690,7 +694,7 @@ bool Lexer::GmlCharIsName(const Token &next) const {
 Token Lexer::ReadToken() {
   Token res = lookahead_ ? *std::exchange(lookahead_, std::nullopt)
                          : ReadExpandedToken();
-  if (res.type == TT_TYPE_NAME && context->compatibility_opts.use_gml_equals &&
+  if (res.type == TT_TYPE_NAME && context->compatibility_opts.allow_cpp_keywords &&
       res.content == "char") {
     lookahead_ = ReadExpandedToken();
     if (GmlCharIsName(*lookahead_)) {

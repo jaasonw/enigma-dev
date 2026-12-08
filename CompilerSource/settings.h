@@ -77,6 +77,9 @@ struct CompatibilityOptions {
   bool use_gml_equals =   1; //< Whether = compares in value position (GML) instead of always assigning (C++).
   bool use_gml_precedence = 1; //< GML operator precedence: & | ^ above comparisons; && || ^^ one level.
   bool use_incrementals = 0; //< Defines how operators ++ and -- are treated (assuming GM6).        0 = GML, 1 = C++
+  bool inherit_scoping_from = 1;        //< Defines var scoping: 0 = GML (hoisted to function scope), 1 = C++ (block-scoped).
+  bool inherit_argument_order_from = 1; //< Defines operand/argument evaluation order: 0 = GML (left-to-right), 1 = C++ (unspecified).
+  bool allow_cpp_keywords = 0;          //< Whether C++-only keywords and `char` can be used as variable names (GML compatibility).
   bool inherit_objects =  0; //< Determines whether objects should automatically inherit locals and events from their parents
   bool strict_syntax =    0; //< Determines whether semicolons and parentheses should be inferred or if the user prefers strict syntax.
   COMPLIANCE_LVL compliance_mode  = COMPL_STANDARD; //< How to resolve differences between GM versions.

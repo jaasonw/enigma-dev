@@ -37,8 +37,10 @@ class SemanticAnnotator : public AST::Visitor {
  public:
   SemanticAnnotator(ErrorHandler *herr, const LanguageFrontend *frontend,
                     bool gml_equals = true,
-                    const std::set<std::string> *globalvars = nullptr)
-      : herr_(herr), frontend_(frontend), gml_equals_(gml_equals), globalvars_(globalvars) {}
+                    const std::set<std::string> *globalvars = nullptr,
+                    bool gml_arg_order = false)
+      : herr_(herr), frontend_(frontend), gml_equals_(gml_equals),
+        gml_arg_order_(gml_arg_order), globalvars_(globalvars) {}
 
   bool VisitScopeAccess(AST::ScopeAccess &node) final;
   bool VisitIdentifierAccess(AST::IdentifierAccess &node) final;
@@ -77,6 +79,7 @@ class SemanticAnnotator : public AST::Visitor {
   // GML dialect: = compares in value position. Off under C++ inheritance
   // (CompatibilityOptions::use_gml_equals).
   bool gml_equals_;
+  bool gml_arg_order_;
   const std::set<std::string> *globalvars_;
   // Statement-position = nodes; every other = is a comparison.
   std::set<const AST::Node*> statement_equals_;

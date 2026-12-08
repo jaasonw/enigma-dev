@@ -121,6 +121,12 @@ void parse_ide_settings(const char* eyaml, setting::CompatibilityOptions *out)
   out->use_cpp_escapes   = settree.get("inherit-escapes-from").toInt();
   out->use_incrementals  = settree.get("inherit-increment-from").toInt();
   out->use_gml_equals    = !settree.get("inherit-equivalence-from").toInt();
+  if (settree.exists("inherit-scoping-from"))
+    out->inherit_scoping_from = settree.get("inherit-scoping-from").toInt();
+  if (settree.exists("inherit-argument-order-from"))
+    out->inherit_argument_order_from = settree.get("inherit-argument-order-from").toInt();
+  if (settree.exists("allow-cpp-keywords"))
+    out->allow_cpp_keywords = settree.get("allow-cpp-keywords").toBool();
   out->inherit_objects   = settree.get("inherit-objects").toBool();
   switch (settree.get("compliance-mode").toInt()) {
     case 4:

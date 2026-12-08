@@ -35,10 +35,10 @@ void AST::ApplyTo(int instance_id) {
   apply_to_ = instance_id;
 }
 
-void AST::WriteCppToStream(std::ofstream &of, int base_indent, bool is_script) const {
-  CppPrettyPrinter visitor(of, lexer->GetContext().language_fe, is_script);
+void AST::WriteCppToStream(std::ofstream &of, int base_indent, bool resolve_via_self) const {
+  CppPrettyPrinter visitor(of, lexer->GetContext().language_fe, resolve_via_self);
   if (root_) visitor.CollectDeclaredNames(*root_);
-  if (root_ && lexer->GetContext().compatibility_opts.use_gml_equals)
+  if (root_ && !lexer->GetContext().compatibility_opts.inherit_scoping_from)
     visitor.HoistVarDeclarations(*root_);
   if (apply_to_) {
     of << std::string(base_indent, ' ') << "with (" << *apply_to_ << ") {\n";

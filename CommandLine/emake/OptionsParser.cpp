@@ -297,6 +297,9 @@ std::string OptionsParser::APIyaml(const buffers::resources::Settings* currentCo
   yaml += "inherit-negatives-as: " + std::to_string(inherit_negatives) + "\n";
   yaml += "inherit-escapes-from: " + std::to_string(inherit_escapes) + "\n";
   yaml += "inherit-increment-from: " + std::to_string(inherit_increment) + "\n";
+  yaml += "inherit-scoping-from: " + std::to_string(compliance_mode ? 0 : 1) + "\n";
+  yaml += "inherit-argument-order-from: " + std::to_string(compliance_mode ? 0 : 1) + "\n";
+  yaml += "allow-cpp-keywords: " + std::string(compliance_mode ? "true" : "false") + "\n";
   yaml += "inherit-objects: " + std::string(inherit_objects ? "true" : "false") + "\n";
   yaml += "automatic-semicolons: " + std::string(automatic_semicolons ? "true" : "false") + "\n";
   yaml += "compliance-mode: " + std::to_string(compliance_mode) + "\n";

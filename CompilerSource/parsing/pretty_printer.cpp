@@ -19,6 +19,7 @@
 #include "ast.h"
 #include "precedence.h"
 
+#include <functional>
 #include <iomanip>
 
 using namespace enigma::parsing;
@@ -30,17 +31,17 @@ AST::CppPrettyPrinter::CppPrettyPrinter() {
   of = new std::ofstream();
   if (!of->is_open()) of->open("./CompilerSource/parsing/output.txt");
   print_type = false;
-  is_script = false;
+  resolve_via_self = false;
 }
 
 AST::CppPrettyPrinter::CppPrettyPrinter(const LanguageFrontend *lfe) : CppPrettyPrinter() {
   this->language_fe = lfe;
   print_type = false;
-  is_script = false;
+  resolve_via_self = false;
 }
 
-AST::CppPrettyPrinter::CppPrettyPrinter(std::ofstream &ofs, const LanguageFrontend *lfe, bool is_script)
-    : of(&ofs), is_script(is_script), language_fe(lfe) {
+AST::CppPrettyPrinter::CppPrettyPrinter(std::ofstream &ofs, const LanguageFrontend *lfe, bool resolve_via_self)
+    : of(&ofs), resolve_via_self(resolve_via_self), language_fe(lfe) {
   print_type = false;
 }
 
@@ -229,7 +230,7 @@ bool AST::CppPrettyPrinter::VisitIdentifierAccess(AST::IdentifierAccess &node) {
     print("enigma::varaccess_" + name + "(int(global))");
     return true;
   }
-  if (is_script && name != "self") {
+  if (resolve_via_self && name != "self") {
     if (language_fe->is_shared_local(name)) {
       print("enigma::glaccess(int(self))->" + name);
     } else if (language_fe->global_exists(name)) {
@@ -491,10 +492,10 @@ bool AST::CppPrettyPrinter::VisitWithStatement(AST::WithStatement &node) {
 
   // Bare names in the body belong to the iterated instance, so resolve them
   // through self as script code does, not as members of this object.
-  const bool saved_is_script = is_script;
-  if (language_fe) is_script = true;
+  const bool saved_resolve_via_self = resolve_via_self;
+  if (language_fe) resolve_via_self = true;
   VISIT_AND_CHECK(node.body);
-  is_script = saved_is_script;
+  resolve_via_self = saved_resolve_via_self;
   PrintSemiColon(node.body);
 
   return true;
@@ -544,10 +545,25 @@ bool AST::CppPrettyPrinter::VisitBinaryExpression(AST::BinaryExpression &node) {
     return n->type == AST::NodeType::LITERAL &&
            static_cast<const AST::Literal &>(*n).value.type == TT_STRINGLIT;
   };
-  // "a" + "b" would add two C++ pointers, "B" < "a" compare them; make the left
-  // one a string.
+  std::function<bool(const PNode &)> is_string_literal_sum = [&](const PNode &n) -> bool {
+    if (is_string_literal(n)) return true;
+    if (n->type == AST::NodeType::BINARY_EXPRESSION) {
+      const auto &b = static_cast<const AST::BinaryExpression &>(*n);
+      return b.operation.type == TT_PLUS && is_string_literal_sum(b.left) && is_string_literal_sum(b.right);
+    }
+    return false;
+  };
+  // "a" + "b" would add two C++ pointers; concatenate adjacent string literals directly.
+  if (node.operation.type == TT_PLUS && is_string_literal_sum(node.left) && is_string_literal_sum(node.right)) {
+    if (!Visit(node.left)) return false;
+    print(" ");
+    if (!Visit(node.right)) return false;
+    if (ordered) print("; }()");
+    return true;
+  }
+  // "B" < "a" would compare two C++ pointers; make the left one a string.
   static const std::set<TokenType> kStringPairOps = {
-      TT_PLUS, TT_EQUALS, TT_EQUALTO, TT_NOTEQUAL, TT_LESS, TT_GREATER, TT_LESSEQUAL, TT_GREATEREQUAL};
+      TT_EQUALS, TT_EQUALTO, TT_NOTEQUAL, TT_LESS, TT_GREATER, TT_LESSEQUAL, TT_GREATEREQUAL};
   const bool string_pair = kStringPairOps.count(node.operation.type) &&
                            is_string_literal(node.left) && is_string_literal(node.right);
   // GM8: && || ^^ take their operands' truth (>= 0.5).
@@ -566,17 +582,21 @@ bool AST::CppPrettyPrinter::VisitBinaryExpression(AST::BinaryExpression &node) {
     }
     const bool paren = NeedsParens(node, *operand, right);
     if (paren) print("(");
-    if (!Visit(operand)) return false;
+    const bool ok = Visit(operand);
     if (paren) print(")");
-    return true;
+    return ok;
   };
-  auto visit_operand = [&](PNode &operand, bool right) {
-    if (!truth_operands) return print_operand(operand, right);
-    print("enigma::gml_truth(");
-    if (!print_operand(operand, right)) return false;
-    print(")");
-    return true;
+  std::function<bool(PNode &, bool)> visit_operand = [&](PNode &operand, bool right) -> bool {
+    return print_operand(operand, right);
   };
+  if (truth_operands) {
+    visit_operand = [&](PNode &operand, bool right) -> bool {
+      print("enigma::gml_truth(");
+      const bool ok = print_operand(operand, right);
+      print(")");
+      return ok;
+    };
+  }
   // GML bitwise operands are reals: a C++ `double & int` doesn't compile and an
   // int `1 << 40` overflows. The helpers convert to 64-bit integers (GM8: rounding).
   static const std::map<TokenType, std::string> kGmlBitwise = {
@@ -685,11 +705,8 @@ bool AST::CppPrettyPrinter::VisitFunctionCallExpression(AST::FunctionCallExpress
     print("return ");
   }
   // A called name is a function or script, never a variable to lower.
-  // GML round() is GM8-aware (half to even); engine code keeps std::round.
-  if (node.function->type == AST::NodeType::IDENTIFIER) {
-    std::string name(node.function->As<AST::IdentifierAccess>()->name.content);
-    print(name == "round" && GmlDialect() ? "enigma::gml_round" : name);
-  }
+  if (node.function->type == AST::NodeType::IDENTIFIER)
+    print(std::string(node.function->As<AST::IdentifierAccess>()->name.content));
   else
     VISIT_AND_CHECK(node.function);
   print("(");

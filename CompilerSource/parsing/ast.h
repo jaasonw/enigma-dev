@@ -216,6 +216,8 @@ class AST {
     /// For variable_local_exists, variable_global_exists and
     /// variable_global_set called with a literal name: the function and the
     /// variable name. GML resolves these at runtime; EDL lowers them.
+    // TODO: Replace this literal-name stopgap with a proper per-instance
+    // variable map alongside game_save serialization.
     std::optional<std::pair<std::string, std::string>> VariableNameCall() const {
       if (function->type != NodeType::IDENTIFIER || arguments.empty() ||
           arguments[0]->type != NodeType::LITERAL)
@@ -820,7 +822,7 @@ class AST {
   class CppPrettyPrinter : public AST::Visitor {
     std::ofstream *of;
     bool print_type;
-    bool is_script;
+    bool resolve_via_self;
     const LanguageFrontend *language_fe = nullptr;
     // Nesting depth of `repeat` lowerings; numbers each level's counter.
     int repeat_depth_ = 0;
@@ -847,7 +849,7 @@ class AST {
    public:
     CppPrettyPrinter();
     CppPrettyPrinter(const LanguageFrontend *lfe);
-    CppPrettyPrinter(std::ofstream &ofs, const LanguageFrontend *lfe, bool is_script);
+    CppPrettyPrinter(std::ofstream &ofs, const LanguageFrontend *lfe, bool resolve_via_self);
     // Pre-pass: collect declared names from the tree about to be printed.
     void CollectDeclaredNames(Node &root);
     // GML `var` is scoped to the whole event or script: declare every one up front.

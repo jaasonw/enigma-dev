@@ -4527,7 +4527,7 @@ TEST(ParserTest, StringLiteralSum) {
   ASSERT_NE(node, nullptr);
   AST::CppPrettyPrinter v;
   ASSERT_TRUE(v.VisitCode(*node->As<AST::CodeBlock>()));
-  EXPECT_THAT(v.GetPrintedCode(), HasSubstr("std::string{\"a\"} + \"b\" + \"c\""));
+  EXPECT_THAT(v.GetPrintedCode(), HasSubstr("\"a\" \"b\" \"c\""));
 }
 
 TEST(ParserTest, GmlDoUntil) {
@@ -4565,7 +4565,7 @@ TEST(ParserTest, SemanticAnnotatorClassifiesDotAccess) {
       "a = global.foo; b = local.bar; c = p.q;");
   auto node = test->ParseCode();
   ASSERT_NE(node, nullptr);
-  SemanticAnnotator annotator(&test.herr, test.context->language_fe);
+  SemanticAnnotator annotator(&test.herr, test.context->language_fe, true, nullptr, true);
   node->RecurusiveVisit(annotator);
   auto *block = node->As<AST::CodeBlock>();
   ASSERT_EQ(block->statements.size(), 3u);
@@ -4587,7 +4587,7 @@ TEST(ParserTest, GmlEqualsLowering) {
       "c = 0; if (a = 1 || b = 1) c = a = 4;");
   auto node = test->ParseCode();
   ASSERT_NE(node, nullptr);
-  SemanticAnnotator annotator(&test.herr, test.context->language_fe);
+  SemanticAnnotator annotator(&test.herr, test.context->language_fe, true, nullptr, true);
   node->RecurusiveVisit(annotator);
   AST::CppPrettyPrinter v;
   ASSERT_TRUE(v.VisitCode(*node->As<AST::CodeBlock>()));
@@ -4617,7 +4617,7 @@ TEST(ParserTest, GmlOperatorPrecedence) {
       "r = a & b != c; s = a || b && c; t = a == b < c;");
   auto node = test->ParseCode();
   ASSERT_NE(node, nullptr);
-  SemanticAnnotator annotator(&test.herr, test.context->language_fe);
+  SemanticAnnotator annotator(&test.herr, test.context->language_fe, true, nullptr, true);
   node->RecurusiveVisit(annotator);
   AST::CppPrettyPrinter v;
   ASSERT_TRUE(v.VisitCode(*node->As<AST::CodeBlock>()));
@@ -4633,7 +4633,7 @@ TEST(ParserTest, GmlEvaluationOrder) {
   ParserTester test = ParserTester::CreateWithoutCpp("r = f(g(), h()); s = g() + x; t = f(1, x);");
   auto node = test->ParseCode();
   ASSERT_NE(node, nullptr);
-  SemanticAnnotator annotator(&test.herr, test.context->language_fe);
+  SemanticAnnotator annotator(&test.herr, test.context->language_fe, true, nullptr, true);
   node->RecurusiveVisit(annotator);
   AST::CppPrettyPrinter v;
   ASSERT_TRUE(v.VisitCode(*node->As<AST::CodeBlock>()));
@@ -4650,7 +4650,7 @@ TEST(ParserTest, RealDivisionLowering) {
   ParserTester test = ParserTester::CreateWithoutCpp("r = 1 / 4;");
   auto node = test->ParseCode();
   ASSERT_NE(node, nullptr);
-  SemanticAnnotator annotator(&test.herr, test.context->language_fe);
+  SemanticAnnotator annotator(&test.herr, test.context->language_fe, true, nullptr, true);
   node->RecurusiveVisit(annotator);
   AST::CppPrettyPrinter v;
   ASSERT_TRUE(v.VisitCode(*node->As<AST::CodeBlock>()));
@@ -4672,7 +4672,7 @@ TEST(ParserTest, DotChainsClassifyAndLower) {
   auto node = test->ParseCode();
   ASSERT_NE(node, nullptr);
   EXPECT_EQ(test->current_token().type, TT_ENDOFCODE);
-  SemanticAnnotator annotator(&test.herr, test.context->language_fe);
+  SemanticAnnotator annotator(&test.herr, test.context->language_fe, true, nullptr, true);
   node->RecurusiveVisit(annotator);
   auto *block = node->As<AST::CodeBlock>();
   ASSERT_EQ(block->statements.size(), 1u);
@@ -4710,7 +4710,7 @@ TEST(ParserTest, SemanticAnnotatorMemberArm) {
   auto node = test->ParseCode();
   ASSERT_NE(node, nullptr);
   jdi::definition point_def("Point", nullptr, jdi::DEF_CLASS | jdi::DEF_TYPENAME);
-  SemanticAnnotator annotator(&test.herr, test.context->language_fe);
+  SemanticAnnotator annotator(&test.herr, test.context->language_fe, true, nullptr, true);
   annotator.DeclareLocal("p", &point_def);
   node->RecurusiveVisit(annotator);
   auto *block = node->As<AST::CodeBlock>();
