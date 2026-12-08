@@ -29,7 +29,7 @@ using std::string;
 #include "SoundResource.h"
 
 #ifdef __APPLE__
-#include "../../../additional/alure/include/AL/alure.h"
+#include <OpenAL/alure.h>
 #else
 #include <AL/alure.h>
 #endif

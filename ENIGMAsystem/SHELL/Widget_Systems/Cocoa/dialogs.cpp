@@ -18,6 +18,7 @@
 #include "Platforms/General/PFwindow.h"
 #include "Widget_Systems/widgets_mandatory.h"
 #include "Widget_Systems/General/WSdialogs.h"
+#include "Widget_Systems/General/WSmenus.h"
 #include "strings_util.h"
 #include <stdlib.h>
 #include <cstdio>
@@ -189,4 +190,20 @@ void message_set_caption(string title) {
   if (error_caption == "") error_caption = "Error";
 }
 
+int show_message_ext(string message, string but1, string but2, string but3) {
+  (void)but1; (void)but2; (void)but3;
+  if (dialog_caption == "") dialog_caption = cocoa_dialog_caption();
+  return cocoa_show_message(message.c_str(), false, dialog_caption.c_str());
+}
+
 } // enigma_user
+
+double show_menu(string str, double def) {
+  (void)str;
+  return def;
+}
+
+double show_menu_pos(double x, double y, string str, double def) {
+  (void)x; (void)y; (void)str;
+  return def;
+}

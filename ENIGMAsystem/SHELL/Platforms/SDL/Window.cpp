@@ -299,7 +299,10 @@ void window_set_fullscreen(bool fullscreen) {
   }
 }
 
+static int current_cursor = cr_default;
+
 int window_set_cursor(int cursorID) {
+  current_cursor = cursorID;
   if (cursorID == cr_none) {
     SDL_ShowCursor(SDL_DISABLE);
     return 1;
@@ -317,6 +320,8 @@ int window_set_cursor(int cursorID) {
 
   return 0;
 }
+
+int window_get_cursor() { return current_cursor; }
 
 int display_get_x() {
   SDL_Rect r;

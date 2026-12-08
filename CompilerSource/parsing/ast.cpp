@@ -114,7 +114,7 @@ jdi::full_type AST::TypeSpecifierSeq::to_jdi_fulltype() {
   // is intentionally omitted so the narrowing shows up as a build warning rather
   // than being silenced; reconcile these flag widths when integrating the
   // libclang-based JDI replacement (jdi2).
-  return {Definition(), flags};
+  return jdi::full_type(Definition(), flags);
 }
 
 // Combine the shared spec-seq with the i-th declarator's expression-tree into
@@ -128,7 +128,7 @@ jdi::full_type AST::DeclaratorClause::to_jdi_fulltype(std::size_t i) {
   // TODO(jdi2): same flags-width narrowing as TypeSpecifierSeq::to_jdi_fulltype
   // (here jdi::full_type's own `flags` is unsigned long, the ctor takes int). Cast
   // omitted so it warns; reconcile during the jdi2 integration.
-  return jdi::full_type{base.def, rt, base.flags};
+  return jdi::full_type(base.def, rt, base.flags);
 }
 
 // A named/simple/abstract param (`int x`, `int *p`, `int`) is a
@@ -186,7 +186,7 @@ static bool arg_to_parameter(AST::Node *arg, jdi::ref_stack::parameter &out) {
     if (!walk_declarator_expr(arg, rt)) return false;
     jdi::full_type base = spec->to_jdi_fulltype();
     // TODO(jdi2): flags-width narrowing (unsigned long -> int), as above. Cast omitted to warn.
-    jdi::full_type ft{base.def, rt, base.flags};
+    jdi::full_type ft(base.def, rt, base.flags);
     out.swap_in(ft);
     return true;
   }

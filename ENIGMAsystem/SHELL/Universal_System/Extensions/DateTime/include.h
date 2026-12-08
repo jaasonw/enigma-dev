@@ -26,17 +26,6 @@
 **                                                                              **
 \********************************************************************************/
 
-#ifdef __APPLE__ //getting the msec is platform specific
-#ifndef ENIGMA_PARSER_RUN
-#define current_time (enigma::current_time())
-#else
-namespace enigma_user
-{
-  double current_time;
-}
-#endif
-#endif
-
 #ifndef ENIGMA_PARSER_RUN //trick the parser (we don't want it knowing about these or enigma will get confused)
 #define current_second (date_get_second(date_current_time()))
 #define current_minute (date_get_minute(date_current_time()))
