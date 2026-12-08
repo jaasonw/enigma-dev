@@ -23,7 +23,11 @@ namespace enigma {
 // compiled once for every game, so they read this value, set in SHELLmain.cpp.
 extern const int gm_compatibility_version;
 
-inline bool gm8_compliance() { return gm_compatibility_version <= 81; }
+#ifdef GM_COMPATIBILITY_VERSION
+static inline constexpr bool gm8_compliance() { return GM_COMPATIBILITY_VERSION <= 81; }
+#else
+static inline bool gm8_compliance() { return gm_compatibility_version <= 81; }
+#endif
 
 }  // namespace enigma
 

@@ -543,23 +543,23 @@ struct variant : enigma::variant_real_union, enigma::variant_string_wrapper {
 
   template<typename T>
   decltype(0LL << (int)*(T*)nullptr) operator<<(T x) const {
-    return (long long) enigma::gml_shl(rval.d, (double) x);
+    return enigma::gml_shl_int(enigma::gml_to_int(rval.d), enigma::gml_to_int(x));
   }
   template<typename T>
   decltype(0LL >> (int)*(T*)nullptr) operator>>(T x) const {
-    return (long long) enigma::gml_shr(rval.d, (double) x);
+    return enigma::gml_shr_int(enigma::gml_to_int(rval.d), enigma::gml_to_int(x));
   }
   template<typename T>
   decltype(0LL & (long long)*(T*)nullptr) operator&(T x) const {
-    return enigma::gml_to_int(rval.d) & enigma::gml_to_int((double) x);
+    return enigma::gml_to_int(rval.d) & enigma::gml_to_int(x);
   }
   template<typename T>
   decltype(0LL | (long long)*(T*)nullptr) operator|(T x) const {
-    return enigma::gml_to_int(rval.d) | enigma::gml_to_int((double) x);
+    return enigma::gml_to_int(rval.d) | enigma::gml_to_int(x);
   }
   template<typename T>
   decltype(0LL | (long long)*(T*)nullptr) operator^(T x) const {
-    return enigma::gml_to_int(rval.d) ^ enigma::gml_to_int((double) x);
+    return enigma::gml_to_int(rval.d) ^ enigma::gml_to_int(x);
   }
 
   // Miscellanea
@@ -720,19 +720,19 @@ VARBINOP double operator%(T a, const U &b) {
 }
 
 VARBINOP long long operator<<(T a, const U &b) {
-  return (long long) enigma::gml_shl((double) a, b.rval.d);
+  return enigma::gml_shl_int(enigma::gml_to_int(a), enigma::gml_to_int(b.rval.d));
 }
 VARBINOP long long operator>>(T a, const U &b) {
-  return (long long) enigma::gml_shr((double) a, b.rval.d);
+  return enigma::gml_shr_int(enigma::gml_to_int(a), enigma::gml_to_int(b.rval.d));
 }
 VARBINOP long long operator&(T a, const U &b) {
-  return enigma::gml_to_int((double) a) & enigma::gml_to_int(b.rval.d);
+  return enigma::gml_to_int(a) & enigma::gml_to_int(b.rval.d);
 }
 VARBINOP long long operator|(T a, const U &b) {
-  return enigma::gml_to_int((double) a) | enigma::gml_to_int(b.rval.d);
+  return enigma::gml_to_int(a) | enigma::gml_to_int(b.rval.d);
 }
 VARBINOP long long operator^(T a, const U &b) {
-  return enigma::gml_to_int((double) a) ^ enigma::gml_to_int(b.rval.d);
+  return enigma::gml_to_int(a) ^ enigma::gml_to_int(b.rval.d);
 }
 
 #undef VARBINOP

@@ -198,6 +198,8 @@ class AssetArray {
 
   size_t size() const { return assets_.size(); }
   bool exists(int id) const { return (id >= 0 && size_t(id) < size() && !assets_[id].isDestroyed()); }
+  T* nullable_get(int id) noexcept { return exists(id) ? &assets_[id] : nullptr; }
+  const T* nullable_get(int id) const noexcept { return exists(id) ? &assets_[id] : nullptr; }
 
   T* data() { return assets_.data(); }
 

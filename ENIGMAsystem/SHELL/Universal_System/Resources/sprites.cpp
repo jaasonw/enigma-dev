@@ -103,101 +103,99 @@ Sprite sprite_add_helper(std::string filename, int imgnumb, bool precise, bool t
 namespace enigma_user {
 
 int sprite_get_width(int sprid) {
-  if (!sprites.exists(sprid)) return -1;
-  const Sprite &spr = sprites.get(sprid);
-  // GM8 reports a sprite with no subimages as 1x1.
-  if (spr.SubimageCount() == 0 && enigma::gm8_compliance()) return 1;
-  return spr.width;
+  if (const auto *spr = sprites.nullable_get(sprid))
+    return (spr->SubimageCount() == 0 && enigma::gm8_compliance()) ? 1 : spr->width;
+  return -1;
 }
 
 int sprite_get_height(int sprid) {
-  if (!sprites.exists(sprid)) return -1;
-  const Sprite &spr = sprites.get(sprid);
-  // GM8 reports a sprite with no subimages as 1x1.
-  if (spr.SubimageCount() == 0 && enigma::gm8_compliance()) return 1;
-  return spr.height;
+  if (const auto *spr = sprites.nullable_get(sprid))
+    return (spr->SubimageCount() == 0 && enigma::gm8_compliance()) ? 1 : spr->height;
+  return -1;
 }
 
 gs_scalar sprite_get_texture_width_factor(int sprid, int subimg) {
-  const auto& spr2d = sprites.get(sprid);
-  if (!spr2d.SubimageCount()) return 0;
-  return spr2d.GetTextureRect(spr2d.ModSubimage(subimg)).w;
+  if (const auto *spr2d = sprites.nullable_get(sprid)) {
+    if (!spr2d->SubimageCount()) return 0;
+    return spr2d->GetTextureRect(spr2d->ModSubimage(subimg)).w;
+  }
+  return 0;
 }
 
 gs_scalar sprite_get_texture_height_factor(int sprid, int subimg) {
-  const auto& spr2d = sprites.get(sprid);
-  if (!spr2d.SubimageCount()) return 0;
-  return spr2d.GetTextureRect(spr2d.ModSubimage(subimg)).h;
+  if (const auto *spr2d = sprites.nullable_get(sprid)) {
+    if (!spr2d->SubimageCount()) return 0;
+    return spr2d->GetTextureRect(spr2d->ModSubimage(subimg)).h;
+  }
+  return 0;
 }
 
 int sprite_get_bbox_bottom(int sprid) {
-  if (!sprites.exists(sprid)) return -1;
-  return sprites.get(sprid).bbox.bottom();
+  if (const auto *spr = sprites.nullable_get(sprid)) return spr->bbox.bottom();
+  return -1;
 }
 
 int sprite_get_bbox_left(int sprid) {
-  if (!sprites.exists(sprid)) return -1;
-  return sprites.get(sprid).bbox.left();
+  if (const auto *spr = sprites.nullable_get(sprid)) return spr->bbox.left();
+  return -1;
 }
 
 int sprite_get_bbox_right(int sprid) {
-  if (!sprites.exists(sprid)) return -1;
-  return sprites.get(sprid).bbox.right();
+  if (const auto *spr = sprites.nullable_get(sprid)) return spr->bbox.right();
+  return -1;
 }
 
 int sprite_get_bbox_top(int sprid) {
-  if (!sprites.exists(sprid)) return -1;
-  return sprites.get(sprid).bbox.top();
+  if (const auto *spr = sprites.nullable_get(sprid)) return spr->bbox.top();
+  return -1;
 }
 
 int sprite_get_bbox_mode(int sprid) {
-  if (!sprites.exists(sprid)) return -1;
-  return sprites.get(sprid).bbox_mode;
+  if (const auto *spr = sprites.nullable_get(sprid)) return spr->bbox_mode;
+  return -1;
 }
 
 int sprite_get_bbox_bottom_relative(int sprid) {
-  if (!sprites.exists(sprid)) return -1;
-  const Sprite& spr = sprites.get(sprid);
-  return spr.bbox.bottom() - spr.yoffset;
+  if (const auto *spr = sprites.nullable_get(sprid)) return spr->bbox.bottom() - spr->yoffset;
+  return -1;
 }
 
 int sprite_get_bbox_left_relative(int sprid) {
-  if (!sprites.exists(sprid)) return -1;
-  const Sprite& spr = sprites.get(sprid);
-  return spr.bbox.left() - spr.xoffset;
+  if (const auto *spr = sprites.nullable_get(sprid)) return spr->bbox.left() - spr->xoffset;
+  return -1;
 }
 
 int sprite_get_bbox_right_relative(int sprid) {
-  if (!sprites.exists(sprid)) return -1;
-  const Sprite& spr = sprites.get(sprid);
-  return spr.bbox.right() - spr.xoffset;
+  if (const auto *spr = sprites.nullable_get(sprid)) return spr->bbox.right() - spr->xoffset;
+  return -1;
 }
 
 int sprite_get_bbox_top_relative(int sprid) {
-  if (!sprites.exists(sprid)) return -1;
-  const Sprite& spr = sprites.get(sprid);
-  return spr.bbox.top() - spr.yoffset;
+  if (const auto *spr = sprites.nullable_get(sprid)) return spr->bbox.top() - spr->yoffset;
+  return -1;
 }
 
 int sprite_get_number(int sprid) {
-  if (!sprites.exists(sprid)) return -1;
-  return sprites.get(sprid).SubimageCount();
+  if (const auto *spr = sprites.nullable_get(sprid)) return spr->SubimageCount();
+  return -1;
 }
 
 int sprite_get_texture(int sprid, int subimage) {
-  const auto& spr2d = sprites.get(sprid);
-  if (!spr2d.SubimageCount()) return -1;
-  return spr2d.GetTexture(spr2d.ModSubimage(subimage));
+  if (const auto *spr2d = sprites.nullable_get(sprid)) {
+    if (!spr2d->SubimageCount()) return -1;
+    return spr2d->GetTexture(spr2d->ModSubimage(subimage));
+  }
+  return -1;
 }
 
 int sprite_get_xoffset(int sprid) {
-  if (!sprites.exists(sprid)) return -1;
-  return sprites.get(sprid).xoffset;
+  if (const auto *spr = sprites.nullable_get(sprid)) return spr->xoffset;
+  return -1;
 }
 
 int sprite_get_yoffset(int sprid) {
-  if (!sprites.exists(sprid)) return -1;
-  return sprites.get(sprid).yoffset;
+  if (const auto *spr = sprites.nullable_get(sprid)) return spr->yoffset;
+  return -1;
 }
 
 int sprite_add(std::string filename, int imgnumb, bool precise, bool transparent, bool smooth, bool preload, int x_offset, int y_offset, bool mipmap) {

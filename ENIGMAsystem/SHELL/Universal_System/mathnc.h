@@ -58,7 +58,13 @@ namespace enigma_user
   // STL functions.
   STL_ARITHMETIC(ceil);
   STL_ARITHMETIC(floor);
+#if defined(GM_COMPATIBILITY_VERSION) && GM_COMPATIBILITY_VERSION < 65535
+  static inline double round(double x) { return enigma::round_half_even(x); }
+  static inline double round(const variant &v) { return enigma::round_half_even((double) v); }
+  static inline double round(const var &v)     { return enigma::round_half_even((double) v); }
+#else
   STL_ARITHMETIC(round);
+#endif
   STL_ARITHMETIC(exp);
   STL_ARITHMETIC(sqrt);
   STL_ARITHMETIC(log);

@@ -245,6 +245,8 @@ int window_get_region_width();
 int window_get_region_height();
 int window_get_region_width_scaled();
 int window_get_region_height_scaled();
+double window_get_hscale();
+double window_get_vscale();
 
 void window_set_min_width(int width);
 void window_set_min_height(int height);

@@ -28,6 +28,7 @@
 #include "GScolors.h"
 
 #include "Universal_System/nlpo2.h"
+#include "Universal_System/gml_ops.h"
 #include "Universal_System/image_formats.h"
 #include "Universal_System/Resources/backgrounds.h"
 #include "Universal_System/Object_Tiers/graphics_object.h"
@@ -339,8 +340,10 @@ void screen_refresh() {
 void screen_redraw()
 {
   enigma::scene_begin();
-  graphics_set_viewport(0, 0, window_get_width(), window_get_height());
-  draw_clear(window_get_color());
+  if (background_showcolor) {
+    graphics_set_viewport(0, 0, window_get_width(), window_get_height());
+    draw_clear(window_get_color());
+  }
 
   if (!view_enabled)
   {
@@ -355,7 +358,8 @@ void screen_redraw()
   {
     // update object following first in case the user accesses
     // a view other than the current one in the draw event
-    for (view_current = 0; view_current < 8; view_current++)
+    constexpr int kViewCount = 8;
+    for (view_current = 0; view_current < kViewCount; view_current++)
     {
       int vc = (int)view_current;
       if (!view_visible[vc])
@@ -367,16 +371,20 @@ void screen_redraw()
     }
 
     // GM8 stores views as integers; round after following, which can leave fractions.
-    for (int i = 0; i < 8; i++) {
-      view_xview[i] = nearbyint((double) view_xview[i]); view_yview[i] = nearbyint((double) view_yview[i]);
-      view_wview[i] = nearbyint((double) view_wview[i]); view_hview[i] = nearbyint((double) view_hview[i]);
+    if (enigma::gm8_compliance()) {
+      for (int i = 0; i < kViewCount; i++) {
+        view_xview[i] = enigma::round_half_even((double) view_xview[i]);
+        view_yview[i] = enigma::round_half_even((double) view_yview[i]);
+        view_wview[i] = enigma::round_half_even((double) view_wview[i]);
+        view_hview[i] = enigma::round_half_even((double) view_hview[i]);
+      }
     }
 
     //TODO: Possibly implement view option from Stupido to control which view clears the background
     // Only clear the background on the first visible view by checking if it hasn't been cleared yet
     bool draw_backs = true;
     bool background_allviews = true; // FIXME: Create a setting for this.
-    for (view_current = 0; view_current < 8; view_current++)
+    for (view_current = 0; view_current < kViewCount; view_current++)
     {
       int vc = (int)view_current;
       if (!view_visible[vc])
@@ -427,11 +435,9 @@ void screen_redraw()
   draw_batch_flush(batch_flush_deferred);
 
   if (sprite_exists(cursor_sprite)) {
-    draw_sprite(cursor_sprite, 0,
-      (window_mouse_get_x() - (window_get_width() - window_get_region_width_scaled()) / 2.0)
-        * enigma::gui_width / window_get_region_width_scaled(),
-      (window_mouse_get_y() - (window_get_height() - window_get_region_height_scaled()) / 2.0)
-        * enigma::gui_height / window_get_region_height_scaled());
+    graphics_set_viewport(0, 0, window_get_width(), window_get_height());
+    d3d_set_projection_ortho(0, 0, window_get_width(), window_get_height(), 0);
+    draw_sprite(cursor_sprite, 0, window_mouse_get_x(), window_mouse_get_y());
     // cursor sprite needs its own flush before this frame ends
     draw_batch_flush(batch_flush_deferred);
   }

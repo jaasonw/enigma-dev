@@ -38,6 +38,7 @@ static inline void get_border(int *leftv, int *rightv, int *topv, int *bottomv, 
         const bool xsp = (xscale >= 0), ysp = (yscale >= 0);
         const double lsc = left*xscale, rsc = (right+1)*xscale-1, tsc = top*yscale, bsc = (bottom+1)*yscale-1;
 
+        // Round x/y separately with round_half_even to match precise_collision_* mask indexing.
         *leftv   = floor((xsp ? lsc : rsc) + .5) + enigma::round_half_even(x);
         *rightv  = floor((xsp ? rsc : lsc) + .5) + enigma::round_half_even(x);
         *topv    = floor((ysp ? tsc : bsc) + .5) + enigma::round_half_even(y);

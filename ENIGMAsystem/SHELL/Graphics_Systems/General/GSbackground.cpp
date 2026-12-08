@@ -92,6 +92,12 @@ void draw_background_part(int back, gs_scalar left, gs_scalar top, gs_scalar wid
 	draw_primitive_end();
 }
 
+static inline void gm8_rotate_pivot(gs_scalar &ulcx, gs_scalar &ulcy, double sinrot, double cosrot) {
+  // GM8 turns about the center of pixel (x, y).
+  if (enigma::gm8_compliance())
+    ulcx += .5 - .5 * cosrot - .5 * sinrot, ulcy += .5 + .5 * sinrot - .5 * cosrot;
+}
+
 void draw_background_ext(int back, gs_scalar x, gs_scalar y, gs_scalar xscale, gs_scalar yscale, double rot, int color, gs_scalar alpha)
 {
   alpha=CLAMP_ALPHAF(alpha);
@@ -103,22 +109,19 @@ void draw_background_ext(int back, gs_scalar x, gs_scalar y, gs_scalar xscale, g
   const gs_scalar tbw = tr.w, tbh = tr.h,
                   tbx = tr.x, tby = tr.y,
                   w = bck2d.width*xscale, h = bck2d.height*yscale,
-                  wsinrot = w*sin(rot), wcosrot = w*cos(rot);
+                  sinrot = sin(rot), cosrot = cos(rot),
+                  wsinrot = w*sinrot, wcosrot = w*cosrot;
 
   draw_primitive_begin_texture(pr_trianglestrip, bck2d.textureID);
 
   gs_scalar ulcx = x, ulcy = y;
-  if (enigma::gm8_compliance() && rot != 0) {  // GM8 turns about the center of pixel (x, y)
-    const double s = sin(rot), c = cos(rot);
-    ulcx += .5 - .5*c - .5*s, ulcy += .5 + .5*s - .5*c;
-  }
+  if (rot != 0) gm8_rotate_pivot(ulcx, ulcy, sinrot, cosrot);
 
 	draw_vertex_texture_color(ulcx, ulcy, tbx, tby,color,alpha);
 	draw_vertex_texture_color(ulcx + wcosrot, ulcy - wsinrot, tbx+tbw, tby,color,alpha);
 
-  const double mpr = 3*M_PI/2 + rot;
-  ulcx += h * cos(mpr);
-  ulcy -= h * sin(mpr);
+  ulcx += h * sinrot;
+  ulcy += h * cosrot;
 
 	draw_vertex_texture_color(ulcx, ulcy, tbx, tby+tbh,color,alpha);
 	draw_vertex_texture_color(ulcx + wcosrot, ulcy - wsinrot, tbx+tbw, tby+tbh,color,alpha);
@@ -177,16 +180,18 @@ void draw_background_general(int back, gs_scalar left, gs_scalar top, gs_scalar 
                   w = width*xscale, h = height*yscale;
 
   rot *= M_PI/180;
-  const gs_scalar wcosrot = w*cos(rot), wsinrot = w*sin(rot);
+  const gs_scalar sinrot = sin(rot), cosrot = cos(rot),
+                  wcosrot = w*cosrot, wsinrot = w*sinrot;
 
   gs_scalar ulcx = x, ulcy = y;
+  if (rot != 0) gm8_rotate_pivot(ulcx, ulcy, sinrot, cosrot);
 
   draw_primitive_begin_texture(pr_trianglestrip, bck2d.textureID);
 	draw_vertex_texture_color(ulcx, ulcy, tbx1, tby1,c1,alpha);
 	draw_vertex_texture_color((ulcx + wcosrot), (ulcy - wsinrot), tbx2,tby1, c2, alpha);
 
-	ulcx += h * cos(3*M_PI/2 + rot);
-	ulcy -= h * sin(3*M_PI/2 + rot);
+	ulcx += h * sinrot;
+	ulcy += h * cosrot;
 
 	draw_vertex_texture_color(ulcx, ulcy, tbx1, tby2,c3,alpha);
 	draw_vertex_texture_color((ulcx + wcosrot), (ulcy - wsinrot), tbx2, tby2,c4,alpha);

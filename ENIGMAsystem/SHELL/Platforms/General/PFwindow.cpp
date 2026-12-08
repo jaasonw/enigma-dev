@@ -333,6 +333,10 @@ int window_get_region_width_scaled() { return enigma::scaledWidth; }
 
 int window_get_region_height_scaled() { return enigma::scaledHeight; }
 
+double window_get_hscale() { return double(enigma::scaledWidth) / enigma::regionWidth; }
+
+double window_get_vscale() { return double(enigma::scaledHeight) / enigma::regionHeight; }
+
 void window_set_region_scale(double scale, bool adaptwindow) {
   enigma::viewScale = int(scale * 100);
   enigma::windowAdapt = adaptwindow;

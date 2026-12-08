@@ -30,8 +30,7 @@ unsigned char* graphics_copy_screen_pixels(int x, int y, int width, int height, 
 
   const int bpp = 4; // bytes per pixel
   using namespace enigma_user;
-  const double sx = double(window_get_region_width_scaled()) / window_get_region_width(),
-               sy = double(window_get_region_height_scaled()) / window_get_region_height();
+  const double sx = window_get_hscale(), sy = window_get_vscale();
   const int ox = (window_get_width() - window_get_region_width_scaled()) / 2,
             oy = (window_get_height() - window_get_region_height_scaled()) / 2;
   const int rw = width*sx < 1 ? 1 : int(width*sx + .5), rh = height*sy < 1 ? 1 : int(height*sy + .5);

@@ -24,6 +24,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <type_traits>
 #include <utility>
 
 namespace enigma {
@@ -50,9 +51,6 @@ template <class T> T &&gml_background_index_assigned(T &&v) {
   return std::forward<T>(v);
 }
 
-// GML round() rounds half to even (round(0.5) is 0, round(2.5) is 2), in GM8 and GMS alike.
-inline double gml_round(double x) { return round_half_even(x); }
-
 // Real to integer without the undefined cast: NaN is 0, and values past the
 // type's range (infinities too) clamp to its ends.
 template <class I> inline I saturate(double x) {
@@ -66,23 +64,29 @@ template <class I> inline I saturate(double x) {
 inline int gml_index(double x) { return saturate<int>(gm8_compliance() ? round_half_even(x) : x); }
 
 // Real to integer where GML needs one (bitwise operands): GM8 rounds, the
-// standard mode truncates.
-inline int64_t gml_to_int(double x) {
-  return saturate<int64_t>(gm8_compliance() ? round_half_even(x) : x);
+// standard mode truncates. Integral types pass through without float promotion.
+template <class T> inline int64_t gml_to_int(T x) {
+  if constexpr (std::is_floating_point_v<T>)
+    return saturate<int64_t>(gm8_compliance() ? round_half_even((double) x) : (double) x);
+  else
+    return (int64_t) x;
+}
+
+inline int64_t gml_shl_int(int64_t a, int64_t b) {
+  return (int64_t) ((uint64_t) a << (b & 63));
+}
+// GM8 shifts right logically: -8 >> 1 is 2^63 - 4.
+inline int64_t gml_shr_int(int64_t a, int64_t b) {
+  const int64_t n = b & 63;
+  return gm8_compliance() ? (int64_t) ((uint64_t) a >> n) : (a >> n);
 }
 
 inline double gml_bitand(double a, double b) { return (double) (gml_to_int(a) & gml_to_int(b)); }
 inline double gml_bitor(double a, double b)  { return (double) (gml_to_int(a) | gml_to_int(b)); }
 inline double gml_bitxor(double a, double b) { return (double) (gml_to_int(a) ^ gml_to_int(b)); }
 inline double gml_bitnot(double a)           { return (double) ~gml_to_int(a); }
-inline double gml_shl(double a, double b) {
-  return (double) (int64_t) ((uint64_t) gml_to_int(a) << (gml_to_int(b) & 63));
-}
-// GM8 shifts right logically: -8 >> 1 is 2^63 - 4.
-inline double gml_shr(double a, double b) {
-  const int64_t v = gml_to_int(a), n = gml_to_int(b) & 63;
-  return gm8_compliance() ? (double) ((uint64_t) v >> n) : (double) (v >> n);
-}
+inline double gml_shl(double a, double b)    { return (double) gml_shl_int(gml_to_int(a), gml_to_int(b)); }
+inline double gml_shr(double a, double b)    { return (double) gml_shr_int(gml_to_int(a), gml_to_int(b)); }
 
 // GM8 treats a real as true when it is at least 0.5.
 template<typename T> inline bool gml_truth(const T &x) { return (double) x >= 0.5; }

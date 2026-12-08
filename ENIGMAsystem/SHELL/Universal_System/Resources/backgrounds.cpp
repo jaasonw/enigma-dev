@@ -69,11 +69,11 @@ namespace enigma {
 
 void sync_background_slots() {
   using namespace enigma_user;
-  for (int i = 0; i < 8; i++) {
-    const int back = background_index[i];
-    const bool ok = backgrounds.exists(back);
-    background_width[i] = ok ? backgrounds.get(back).width : 0;
-    background_height[i] = ok ? backgrounds.get(back).height : 0;
+  constexpr int kBackgroundSlots = 8;
+  for (int i = 0; i < kBackgroundSlots; i++) {
+    const Background *b = backgrounds.nullable_get(background_index[i]);
+    background_width[i] = b ? b->width : 0;
+    background_height[i] = b ? b->height : 0;
   }
 }
 
