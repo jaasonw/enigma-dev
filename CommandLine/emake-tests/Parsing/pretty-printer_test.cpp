@@ -1605,3 +1605,35 @@ TEST(PrinterTest, VarargsEmissionZeroArgs) {
   std::string expected = "y = max();";
   ASSERT_TRUE(compare(expected, v.GetPrintedCode()));
 }
+
+// GM8: `var` makes a name local only once the statement runs. A var nested in
+// a branch (or after a use) gets a run-time flag; one at the top, before any
+// use, stays a plain local.
+static std::string PrintHoisted(ParserTester &test) {
+  auto node = test->ParseCode();
+  auto *block = node->As<AST::CodeBlock>();
+  AST::CppPrettyPrinter v(test.context->language_fe);
+  v.CollectDeclaredNames(*block);
+  v.HoistVarDeclarations(*block);
+  EXPECT_TRUE(v.VisitCode(*block));
+  return v.GetPrintedCode();
+}
+
+TEST(PrinterTest, Gm8VarIsLocalOnlyOnceItRuns) {
+  ParserTester test = ParserTester::CreateWithSettings(
+      "var top; top = 1; buf = 2; if (top) { var buf; buf = 3; }", "compliance-mode: 4\n");
+  std::string printed = PrintHoisted(test);
+  ParserTester::CreateWithSettings("", "");  // back to the shared baseline settings
+
+  EXPECT_NE(printed.find("bool enigma_var_set_buf = false"), std::string::npos) << printed;
+  EXPECT_NE(printed.find("enigma_var_set_buf = true"), std::string::npos) << printed;
+  EXPECT_NE(printed.find("(enigma_var_set_buf ? buf : enigma::varaccess_buf(int(self)))"), std::string::npos)
+      << printed;
+  EXPECT_EQ(printed.find("enigma_var_set_top"), std::string::npos) << printed;
+}
+
+TEST(PrinterTest, StandardVarKeepsWholeScriptScope) {
+  ParserTester test = ParserTester::CreateWithSettings("buf = 2; if (1) { var buf; buf = 3; }", "");
+  std::string printed = PrintHoisted(test);
+  EXPECT_EQ(printed.find("enigma_var_set_"), std::string::npos) << printed;
+}

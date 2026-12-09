@@ -210,6 +210,46 @@ struct VarCollector : AST::Visitor {
 };
 }  // namespace
 
+namespace {
+// Names a statement reads or writes, not counting the names it declares.
+struct UseCollector : AST::Visitor {
+  std::set<std::string, std::less<>> *out;
+  explicit UseCollector(std::set<std::string, std::less<>> *out): out(out) {}
+  bool VisitIdentifierAccess(AST::IdentifierAccess &node) final {
+    out->insert(std::string(node.name.content));
+    return true;
+  }
+  bool VisitDeclarationStatement(AST::DeclarationStatement &node) final {
+    if (node.clause)
+      for (auto &d : node.clause->declarators)
+        if (d->init) d->init->RecurusiveVisit(*this);
+    return false;
+  }
+};
+
+// Hoisted names whose `var` is certain to have run before every use: declared
+// by a statement at the top of the code, and not used before it. Every other
+// hoisted name needs GM8's run-time scoping.
+std::set<std::string, std::less<>> AlwaysLocalVars(AST::Node &root) {
+  std::set<std::string, std::less<>> always, used;
+  if (root.type != AST::NodeType::BLOCK) return always;
+  for (auto &stmt : root.As<AST::CodeBlock>()->statements) {
+    if (!stmt) continue;
+    if (stmt->type == AST::NodeType::DECLARATION) {
+      auto &decl = *stmt->As<AST::DeclarationStatement>();
+      if (IsHoistableVar(decl))
+        for (auto &d : decl.clause->declarators) {
+          std::string name(d->name.content);
+          if (!used.count(name)) always.insert(name);
+        }
+    }
+    UseCollector uses(&used);
+    stmt->RecurusiveVisit(uses);
+  }
+  return always;
+}
+}  // namespace
+
 void AST::CppPrettyPrinter::HoistVarDeclarations(AST::Node &root) {
   VarCollector collector(&hoisted_vars_);
   root.RecurusiveVisit(collector);
@@ -217,11 +257,29 @@ void AST::CppPrettyPrinter::HoistVarDeclarations(AST::Node &root) {
   std::string decl = "    var";
   for (const std::string &name : hoisted_vars_) decl += (decl.size() > 7 ? ", " : " ") + name;
   print(decl + ";\n");
+  if (!Gm8Compliance()) return;
+  const auto always = AlwaysLocalVars(root);
+  for (const std::string &name : hoisted_vars_)
+    if (!always.count(name)) dynamic_vars_.insert(name);
+  if (dynamic_vars_.empty()) return;
+  std::string flags = "    bool";
+  for (const std::string &name : dynamic_vars_)
+    flags += (flags.size() > 8 ? ", " : " ") + VarSetFlag(name) + " = false";
+  print(flags + ";\n");
+}
+
+std::string AST::CppPrettyPrinter::VarSetFlag(std::string_view name) {
+  return "enigma_var_set_" + std::string(name);
 }
 
 bool AST::CppPrettyPrinter::VisitIdentifierAccess(AST::IdentifierAccess &node) {
   if (print_type) print("auto ");
   std::string name = node.name.content;
+  if (!in_declarator_ && dynamic_vars_.count(name)) {
+    // The local once its `var` has run, the instance variable before.
+    print("(" + VarSetFlag(name) + " ? " + name + " : enigma::varaccess_" + name + "(int(self)))");
+    return true;
+  }
   if (in_declarator_ || declared_names_.count(name)) {
     print(name);
     return true;
@@ -987,9 +1045,15 @@ bool AST::CppPrettyPrinter::VisitDeclarationStatement(AST::DeclarationStatement 
   if (!hoisted_vars_.empty() && IsHoistableVar(node)) {
     bool printed = false;
     for (auto &entry : node.clause->declarators) {
+      std::string name(entry->name.content);
+      if (dynamic_vars_.count(name)) {
+        if (printed) print(", ");
+        print(VarSetFlag(name) + " = true");
+        printed = true;
+      }
       if (!entry->init) continue;
       if (printed) print(", ");
-      print(std::string(entry->name.content));
+      print(name);
       if (!VisitInitializer(*entry->init)) return false;
       printed = true;
     }

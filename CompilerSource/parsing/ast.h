@@ -831,6 +831,11 @@ class AST {
     // (`var` names shadow instance variables, and GML hoists them).
     std::set<std::string, std::less<>> declared_names_;
     std::set<std::string, std::less<>> hoisted_vars_;
+    // GM8: a `var` makes its name local only once the statement runs; before
+    // that (or if it never runs) the name is the instance variable. Names whose
+    // `var` may not have run when they are used get a runtime flag.
+    std::set<std::string, std::less<>> dynamic_vars_;
+    static std::string VarSetFlag(std::string_view name);
     // Set while printing a declarator: its identifiers are declared names,
     // never value reads, regardless of what the lowering knows about them.
     bool in_declarator_ = false;
@@ -852,7 +857,8 @@ class AST {
     CppPrettyPrinter(std::ofstream &ofs, const LanguageFrontend *lfe, bool resolve_via_self);
     // Pre-pass: collect declared names from the tree about to be printed.
     void CollectDeclaredNames(Node &root);
-    // GML `var` is scoped to the whole event or script: declare every one up front.
+    // GML `var` is scoped to the whole event or script: declare every one up
+    // front (with GM8's run-time scoping where it can differ, see dynamic_vars_).
     void HoistVarDeclarations(Node &root);
     void print(std::string code);
     void PrintSemiColon(PNode &node);
