@@ -15,8 +15,24 @@
 *** with this code. If not, see <http://www.gnu.org/licenses/>
 **/
 
+#pragma once
+
+#include <algorithm>
 #include <string>
 #include <ctime> // Required header for time_t in FreeBSD/Clang
+
+namespace enigma {
+
+// GM games were written for Windows and join paths with '\'. Elsewhere that is
+// an ordinary filename character, so read it as a separator like GM did.
+inline std::string gm_path(std::string path) {
+#ifndef _WIN32
+  std::replace(path.begin(), path.end(), '\\', '/');
+#endif
+  return path;
+}
+
+}  // namespace enigma
 
 namespace enigma_user {
 

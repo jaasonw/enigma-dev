@@ -24,6 +24,7 @@
 #include "Widget_Systems/widgets_mandatory.h"
 #include "Universal_System/nlpo2.h"
 #include "Platforms/General/fileio.h"
+#include "Platforms/General/PFfilemanip.h"
 
 #include <map>
 #include <fstream>      // std::ofstream
@@ -263,7 +264,8 @@ void image_flip(RawImage& in) {
 }
 
 /// Generic all-purpose image loading call that will regexp the filename for the format and call the appropriate function.
-std::vector<RawImage> image_load(const std::filesystem::path& filename) {
+std::vector<RawImage> image_load(const std::filesystem::path& path) {
+  const std::filesystem::path filename = enigma::gm_path(path.u8string());
   std::filesystem::path extension = filename.extension();
   if (extension.empty()) {
     DEBUG_MESSAGE("No extension in image filename: " + filename.u8string() + ". Assumimg .bmp", MESSAGE_TYPE::M_WARNING);
@@ -280,10 +282,11 @@ std::vector<RawImage> image_load(const std::filesystem::path& filename) {
 }
 
 /// Generic all-purpose image saving call.
-int image_save(const std::filesystem::path& filename, const unsigned char* data, unsigned width, unsigned height, unsigned fullwidth, unsigned fullheight, bool flipped) {
+int image_save(const std::filesystem::path& path, const unsigned char* data, unsigned width, unsigned height, unsigned fullwidth, unsigned fullheight, bool flipped) {
+  const std::filesystem::path filename = enigma::gm_path(path.u8string());
   std::filesystem::path extension = filename.extension();
   auto handler = image_save_handlers.find(ToLower(extension.u8string()));
-  if (extension.empty() || handler != image_save_handlers.end()) {
+  if (!extension.empty() && handler != image_save_handlers.end()) {
     return (*handler).second(filename, data, width, height, fullwidth, fullheight, flipped);
   } else {
     DEBUG_MESSAGE("Unsupported image format extension in image filename: " + filename.u8string() + " saving as BMP" , MESSAGE_TYPE::M_WARNING);

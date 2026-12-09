@@ -40,17 +40,19 @@ static int fff_attrib;
 
 int file_exists(string fname) {
   struct stat st;
-  return (stat(fname.c_str(), &st) == 0) and !(S_ISDIR(st.st_mode));
+  return (stat(enigma::gm_path(fname).c_str(), &st) == 0) and !(S_ISDIR(st.st_mode));
 }
 
-int file_delete(string fname) { return remove(fname.c_str()); }
+int file_delete(string fname) { return remove(enigma::gm_path(fname).c_str()); }
 
-int file_rename(string oldname, string newname) { return rename(oldname.c_str(), newname.c_str()); }
+int file_rename(string oldname, string newname) {
+  return rename(enigma::gm_path(oldname).c_str(), enigma::gm_path(newname).c_str());
+}
 
 int file_copy(string fname, string newname) {
-  std::ifstream from(fname);
+  std::ifstream from(enigma::gm_path(fname));
   if (!from.good()) return false;
-  std::ofstream to(newname);
+  std::ofstream to(enigma::gm_path(newname));
   if (!to.good()) return false;
   to << from.rdbuf();
   return true;
@@ -58,10 +60,11 @@ int file_copy(string fname, string newname) {
 
 int directory_exists(string dname) {
   struct stat st;
-  return (stat(dname.c_str(), &st) == 0) and (S_ISDIR(st.st_mode));
+  return (stat(enigma::gm_path(dname).c_str(), &st) == 0) and (S_ISDIR(st.st_mode));
 }
 
 int directory_create(string dname) {
+  dname = enigma::gm_path(dname);
 #ifdef _WIN32
   return mkdir(dname.c_str());
 #else
@@ -69,7 +72,7 @@ int directory_create(string dname) {
 #endif
 }
 
-int directory_delete(string dname) { return rmdir(dname.c_str()); }
+int directory_delete(string dname) { return rmdir(enigma::gm_path(dname).c_str()); }
 
 string file_find_next() {
   if (fff_dir_open == NULL) return "";
@@ -102,6 +105,7 @@ string file_find_first(string name, int attrib) {
   if (fff_dir_open != NULL) closedir(fff_dir_open);
 
   fff_attrib = attrib;
+  name = enigma::gm_path(name);
   size_t lp = name.find_last_of("/");
   if (lp != string::npos)
     fff_mask = name.substr(lp + 1), fff_path = name.substr(0, lp + 1), fff_dir_open = opendir(fff_path.c_str());

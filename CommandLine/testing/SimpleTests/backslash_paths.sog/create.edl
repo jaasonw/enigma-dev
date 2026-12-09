@@ -1,0 +1,29 @@
+/// GM games join paths with '\' (written for Windows); it must act as a separator.
+/// chr(92) is '\', spelled out so string-escape rules don't matter.
+var bs = chr(92);
+var dir = working_directory + bs + "backslash_paths_test";
+if (!directory_exists(dir)) directory_create(dir);
+gtest_assert_true(directory_exists(working_directory + "/backslash_paths_test"));
+
+var f = file_text_open_write(dir + bs + "note.txt");
+gtest_assert_ge(f, 0);
+file_text_write_string(f, "hi");
+file_text_close(f);
+gtest_expect_true(file_exists(working_directory + "/backslash_paths_test/note.txt"));
+
+gtest_expect_true(file_copy(dir + bs + "note.txt", dir + bs + "copy.txt"));
+gtest_expect_true(file_exists(dir + "/copy.txt"));
+
+ini_open(dir + bs + "settings.ini");
+ini_write_real("s", "k", 7);
+ini_close();
+gtest_expect_true(file_exists(dir + "/settings.ini"));
+
+file_delete(dir + bs + "note.txt");
+file_delete(dir + bs + "copy.txt");
+file_delete(dir + bs + "settings.ini");
+gtest_expect_false(file_exists(dir + "/note.txt"));
+directory_delete(dir);
+gtest_expect_false(directory_exists(dir));
+
+game_end();

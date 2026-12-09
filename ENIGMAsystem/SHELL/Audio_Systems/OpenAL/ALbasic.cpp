@@ -19,6 +19,7 @@
 // We don't want to load ALURE from a DLL. Would be kind of a waste.
 #define ALURE_STATIC_LIBRARY 1
 
+#include "Platforms/General/PFfilemanip.h"
 #include <math.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -260,6 +261,7 @@ namespace enigma_user {
 
 int sound_add(string fname, int kind, bool preload)  //At the moment, the latter two arguments do nothing! =D
 {
+  fname = enigma::gm_path(fname);
   // Decode sound
   int rid = enigma::sound_allocate();
   bool fail = enigma::sound_add_from_file(rid, fname);
@@ -268,6 +270,7 @@ int sound_add(string fname, int kind, bool preload)  //At the moment, the latter
 }
 
 bool sound_replace(int sound, string fname, int kind, bool preload) {
+  fname = enigma::gm_path(fname);
   if (sound_resources.find(sound) != sound_resources.end() && sound_resources[sound]) {
     get_sound(snd, sound, false);
     alureDestroyStream(snd->stream, 0, 0);

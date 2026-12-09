@@ -18,6 +18,7 @@
 // Simple, intuitive, integer based file I/O
 
 #include "Platforms/General/fileio.h"
+#include "Platforms/General/PFfilemanip.h"
 #include "Resources/AssetArray.h"
 #include "Widget_Systems/widgets_mandatory.h"
 
@@ -59,7 +60,7 @@ namespace enigma {
   }
   
   static inline int file_open(const std::string& fname, std::ios_base::openmode mode) {
-    file f(fname, mode);
+    file f(enigma::gm_path(fname), mode);
     
     try_io_and_print(f)
     

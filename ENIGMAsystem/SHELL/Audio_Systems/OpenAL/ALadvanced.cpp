@@ -16,6 +16,7 @@
 *** with this code. If not, see <http://www.gnu.org/licenses/>
 **/
 
+#include "Platforms/General/PFfilemanip.h"
 #include <math.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -293,6 +294,7 @@ void audio_channel_num(int num) { channel_num = num; }
 int audio_system() { return audio_new_system; }
 
 int audio_add(string fname) {
+  fname = enigma::gm_path(fname);
   // Decode sound
   int rid = enigma::sound_allocate();
   bool fail = enigma::sound_add_from_file(rid, fname);

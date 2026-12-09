@@ -1,3 +1,4 @@
+#include "Platforms/General/PFfilemanip.h"
 #include "SDLsystem.h"
 #include "SoundResource.h"
 #include "SoundChannel.h"
@@ -18,6 +19,7 @@ namespace enigma_user {
 bool audio_exists(int index) { return sounds.exists(index); }
 
 int audio_add(string fname) {
+  fname = enigma::gm_path(fname);
  // Open sound
   size_t flen = 0;
   char* fdata = enigma::read_all_bytes(fname, flen);

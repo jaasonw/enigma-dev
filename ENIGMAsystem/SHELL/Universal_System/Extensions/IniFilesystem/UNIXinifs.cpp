@@ -17,6 +17,7 @@
 // with this code. If not, see <http://www.gnu.org/licenses/>
 //
 
+#include "Platforms/General/PFfilemanip.h"
 #include <fstream>
 #include <sstream>
 
@@ -58,6 +59,7 @@ namespace enigma_user
 
 	void ini_open(std::string filename)
 	{
+		filename = enigma::gm_path(filename);
 		//GM will silently fail to save anything if an invalidly-named file is selected. Since we flush the ini file on close, 
 		// we should try to filter out bad inis as early as possible (the final test will be in ini_close()).
 		if (filename.find_first_of(InvalidFilenameChars)!=std::string::npos) {
